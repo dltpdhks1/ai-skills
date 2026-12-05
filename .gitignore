@@ -5,4 +5,4 @@ __pycache__/
 
 
 # Impeccable engine binaries (downloaded on first run)
-.claude/skills/impeccable/scripts/bin/
+skills/impeccable/scripts/bin/

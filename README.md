@@ -1,6 +1,6 @@
 # ai-skills
 
-Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소를 클론해 Claude Code를 실행하면 `.claude/skills/` 아래의 스킬이 자동으로 로드됩니다.
+Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소 전체가 하나의 플러그인(`ai-skills`)이라, 한 번 설치하면 모든 프로젝트와 클라우드 세션에서 같은 스킬을 씁니다. 스킬은 `skills/` 폴더에 있고, 설치 방법은 아래 [사용법](#사용법)에 있습니다.
 
 ## 자동 업데이트
 
@@ -12,9 +12,9 @@ Actions가 PR을 열려면 저장소 Settings → Actions → General → Workfl
 
 원본 한 곳의 폴더 경로만 바뀌어도 그 워크플로 전체가 실패해 그 주의 업데이트가 반영되지 않습니다. 실패 알림을 받으면 Actions 기록에서 실패한 경로를 확인하고, 원본 저장소에서 새 위치를 찾아 `.github/workflows/`의 경로를 고치세요.
 
-frontend-design의 호출 설명과 Superpowers의 프로젝트 스킬 참조는 유지합니다. brand-style-slides의 디자인 자료는 실행 시 원본에서 가져옵니다. 자동 업데이트 대상 폴더를 직접 수정하면 다음 업데이트 PR에서 원본대로 되돌려지므로, 바꿀 내용은 워크플로에 넣으세요.
+frontend-design의 좁힌 호출 설명과, Superpowers 본문에서 `superpowers:` 접두어를 지운 것은 업데이트 후에도 유지합니다. brand-style-slides의 디자인 자료는 실행 시 원본에서 가져옵니다. 자동 업데이트 대상 폴더를 직접 수정하면 다음 업데이트 PR에서 원본대로 되돌려지므로, 바꿀 내용은 워크플로에 넣으세요.
 
-PC에 복사하거나 클론해 둔 파일에는 별도로 git pull 또는 복사가 필요합니다. 아래 기능 설명은 작성 시점의 안내이므로 상세 사용법은 각 스킬의 SKILL.md를 확인하세요.
+main에 합친 변경은 설치된 플러그인이 업데이트되어야 반영됩니다. 업데이트 방법은 [사용법](#사용법)에 있습니다. 아래 기능 설명은 작성 시점의 안내이므로 상세 사용법은 각 스킬의 SKILL.md를 확인하세요.
 
 ## 포함된 스킬
 
@@ -73,12 +73,12 @@ PDF 다루는 스킬 있는지 찾아줘.
 | 스킬 | 역할 |
 |---|---|
 | `grilling` | 인터뷰 본체. "grill" 같은 표현이나 계획을 검증하고 싶다는 요청에 모델이 자동으로 부를 수 있음 |
-| `grill-me` | `grilling`을 부르는 얇은 래퍼. 모델이 자동으로 부르지 않고 `/grill-me`로 직접 호출할 때만 동작 |
+| `grill-me` | `grilling`을 부르는 얇은 래퍼. 모델이 자동으로 부르지 않고 `/ai-skills:grill-me`로 직접 호출할 때만 동작 |
 
 `grill-me`가 `grilling`을 호출하므로 두 폴더를 함께 두어야 합니다. 본문은 원본 그대로입니다.
 
 ```
-/grill-me 이번 결제 모듈 리팩터링 계획
+/ai-skills:grill-me 이번 결제 모듈 리팩터링 계획
 ```
 
 ### grill-with-docs / improve-codebase-architecture / handoff
@@ -87,22 +87,22 @@ mattpocock/skills에서 Superpowers와 겹치지 않는 것만 골라 넣었습�
 
 | 스킬 | 하는 일 | 호출 |
 |---|---|---|
-| `grill-with-docs` | `grilling`처럼 계획을 캐물으면서, 확정된 용어는 `GLOSSARY.md`에, 되돌리기 어려운 결정은 `docs/adr/`에 바로 기록 | `/grill-with-docs`로만 |
-| `improve-codebase-architecture` | 최근 자주 바뀐 곳을 중심으로 구조를 살펴, 얕은 모듈을 깊게 만들 후보를 HTML 보고서로 보여 줌. 고른 후보는 질문을 주고받으며 다듬음 | `/improve-codebase-architecture`로만 |
-| `handoff` | 지금 대화를 새 세션이 이어받을 수 있는 인계 문서로 정리 | `/handoff`로만 |
+| `grill-with-docs` | `grilling`처럼 계획을 캐물으면서, 확정된 용어는 `GLOSSARY.md`에, 되돌리기 어려운 결정은 `docs/adr/`에 바로 기록 | `/ai-skills:grill-with-docs`로만 |
+| `improve-codebase-architecture` | 최근 자주 바뀐 곳을 중심으로 구조를 살펴, 얕은 모듈을 깊게 만들 후보를 HTML 보고서로 보여 줌. 고른 후보는 질문을 주고받으며 다듬음 | `/ai-skills:improve-codebase-architecture`로만 |
+| `handoff` | 지금 대화를 새 세션이 이어받을 수 있는 인계 문서로 정리 | `/ai-skills:handoff`로만 |
 | `domain-modeling` | 용어집과 ADR을 쓰는 규칙. 위 두 스킬이 불러 씀 | 자동 |
 | `codebase-design` | 깊은 모듈 설계 용어(module, interface, seam, adapter 등)와 원칙. `improve-codebase-architecture`가 불러 씀 | 자동 |
 
-"`/…`로만"이라고 적은 세 스킬은 원본에 `disable-model-invocation: true`가 있어 Claude가 알아서 부르지 않습니다. 보고서와 인계 문서는 저장소가 아니라 OS 임시 폴더(`$TMPDIR`, 없으면 `/tmp`)에 저장됩니다. 웹이나 앱에서 쓰는 클라우드 세션에서는 이 폴더를 앱에서 열 수 없고 세션이 끝나면 지워지므로, `/handoff 인계 문서 내용을 대화창에 그대로 보여줘`처럼 결과를 대화창에 보여 달라고 덧붙이세요.
+"`/…`로만"이라고 적은 세 스킬은 원본에 `disable-model-invocation: true`가 있어 Claude가 알아서 부르지 않습니다. 보고서와 인계 문서는 저장소가 아니라 OS 임시 폴더(`$TMPDIR`, 없으면 `/tmp`)에 저장됩니다. 웹이나 앱에서 쓰는 클라우드 세션에서는 이 폴더를 앱에서 열 수 없고 세션이 끝나면 지워지므로, `/ai-skills:handoff 인계 문서 내용을 대화창에 그대로 보여줘`처럼 결과를 대화창에 보여 달라고 덧붙이세요.
 
 `domain-modeling`과 `codebase-design`은 위 스킬이 부르지 않아도, 용어 정리·ADR·모듈 인터페이스 설계 이야기가 나오면 Claude가 따로 부를 수 있습니다. 이때 `domain-modeling`은 프로젝트에 `GLOSSARY.md`나 `docs/adr/`를 만들 수 있습니다.
 
 `grill-with-docs`와 `improve-codebase-architecture`는 둘 다 `grilling`과 `domain-modeling`을 부르고, `improve-codebase-architecture`는 `codebase-design`도 부릅니다. 다른 프로젝트로 복사할 때 이 스킬들을 함께 복사하세요. 본문은 원본 그대로입니다.
 
 ```
-/grill-with-docs 주문 취소 기능 설계
-/improve-codebase-architecture 결제 모듈
-/handoff 다음 세션은 테스트 작성부터
+/ai-skills:grill-with-docs 주문 취소 기능 설계
+/ai-skills:improve-codebase-architecture 결제 모듈
+/ai-skills:handoff 다음 세션은 테스트 작성부터
 ```
 
 ### ffmpeg-skill
@@ -128,7 +128,7 @@ interview.mp4에서 무음 구간 빼고 쇼츠용 세로 영상으로 만들어
 실행 시 `git clone`으로 GitHub에 접속하므로 네트워크가 필요하고, 디자인 데이터는 저장소에 넣지 않았습니다.
 
 ```
-/brand-style-slides Stripe 느낌으로 분기 실적 보고 슬라이드 만들어줘
+/ai-skills:brand-style-slides Stripe 느낌으로 분기 실적 보고 슬라이드 만들어줘
 ```
 
 ### Superpowers
@@ -155,17 +155,17 @@ interview.mp4에서 무음 구간 빼고 쇼츠용 세로 영상으로 만들어
 
 #### 원본과 다른 점
 
-- 원본은 Claude Code 플러그인이라 스킬 이름에 `superpowers:` 접두어가 붙습니다(예: `superpowers:brainstorming`). 여기서는 프로젝트 스킬로 넣었으므로 본문의 `superpowers:` 접두어를 지웠습니다.
-- 원본 플러그인은 세션이 시작될 때 `using-superpowers` 내용을 자동으로 넣어 주는 SessionStart 훅이 있습니다. 이 저장소에는 훅을 넣지 않았으므로, 스킬은 설명(description)에 맞는 요청이 들어올 때 불립니다. 원본과 똑같이 쓰려면 아래의 플러그인 설치 방법을 쓰세요.
+- 원본은 `superpowers` 플러그인이라 스킬 이름이 `superpowers:brainstorming`처럼 됩니다. 여기서는 `ai-skills` 플러그인에 들어 있으므로 `ai-skills:brainstorming`이 됩니다. 본문에서 다른 스킬을 가리키는 `superpowers:` 접두어는 지우고 `brainstorming`처럼 이름만 남겼습니다. mattpocock 스킬도 같은 방식으로 서로를 부릅니다.
+- 원본 플러그인은 세션이 시작될 때 `using-superpowers` 내용을 자동으로 넣어 주는 SessionStart 훅이 있습니다. 이 플러그인에는 훅을 넣지 않았으므로, 스킬은 설명(description)에 맞는 요청이 들어올 때 불립니다. 훅까지 원본 그대로 쓰려면 아래 [원본 플러그인을 쓰고 싶을 때](#원본-플러그인을-쓰고-싶을-때)를 보세요.
 
 ### impeccable
 
 이미 있는 화면을 대상으로 디자인을 검토하고 다듬는 스킬입니다. 명령과 대상을 함께 줍니다.
 
 ```
-/impeccable critique 가격 카드
-/impeccable polish 설정 화면
-/impeccable bolder 랜딩 페이지 히어로
+/ai-skills:impeccable critique 가격 카드
+/ai-skills:impeccable polish 설정 화면
+/ai-skills:impeccable bolder 랜딩 페이지 히어로
 ```
 
 | 분류 | 명령 |
@@ -176,60 +176,76 @@ interview.mp4에서 무음 구간 빼고 쇼츠용 세로 영상으로 만들어
 | 브라우저에서 바로 바꾸기 | `live`, `generate` |
 | 계획·준비 | `shape` `init`(`PRODUCT.md` 작성) `document`(`DESIGN.md` 작성) `extract` |
 
-프로젝트마다 `/impeccable init`을 먼저 한 번 실행하면 이후 명령이 그 내용을 참고합니다. `/impeccable`만 입력하면 명령 목록이 나옵니다.
+프로젝트마다 `/ai-skills:impeccable init`을 먼저 한 번 실행하면 이후 명령이 그 내용을 참고합니다. `/ai-skills:impeccable`만 입력하면 명령 목록이 나옵니다.
 
 #### frontend-design과의 차이
 
-frontend-design은 새 화면을 처음 만들 때 방향을 잡아 주는 짧은 지침이고, impeccable은 기존 화면을 명령 단위로 검토·수정하는 데 강합니다. 기존 화면을 다시 디자인하는 요청에는 impeccable이 불리도록 frontend-design의 설명을 좁혀 두었습니다. 새 화면을 만드는 요청은 impeccable의 설명에도 해당하므로 둘 중 어느 쪽이든 불릴 수 있습니다. 확실하게 고르려면 `/impeccable …`, `/frontend-design`처럼 직접 호출하세요.
+frontend-design은 새 화면을 처음 만들 때 방향을 잡아 주는 짧은 지침이고, impeccable은 기존 화면을 명령 단위로 검토·수정하는 데 강합니다. 기존 화면을 다시 디자인하는 요청에는 impeccable이 불리도록 frontend-design의 설명을 좁혀 두었습니다. 새 화면을 만드는 요청은 impeccable의 설명에도 해당하므로 둘 중 어느 쪽이든 불릴 수 있습니다. 확실하게 고르려면 `/ai-skills:impeccable …`, `/ai-skills:frontend-design`처럼 직접 호출하세요.
 
 #### 원본과 다른 점
 
 - 스킬은 세션마다 `scripts/impeccable` 실행기를 먼저 돌립니다. 이 실행기는 처음 실행할 때 플랫폼에 맞는 엔진 바이너리를 GitHub 릴리스에서 내려받아 `scripts/bin/`에 두고, `scripts/engine-checksums.txt`의 SHA-256 값으로 검증합니다. 이 폴더는 `.gitignore`로 제외했습니다. 내려받기가 막힌 환경에서는 스킬이 `PRODUCT.md`·`DESIGN.md`를 직접 읽는 방식으로 대신 동작합니다.
-- 에이전트가 UI 파일을 고칠 때마다 검사를 돌리는 디자인 훅은 넣지 않았습니다. 훅까지 쓰려면 아래의 플러그인 설치 방법을 쓰세요.
+- 에이전트가 UI 파일을 고칠 때마다 검사를 돌리는 디자인 훅은 넣지 않았습니다. 훅까지 쓰려면 아래 [원본 플러그인을 쓰고 싶을 때](#원본-플러그인을-쓰고-싶을-때)를 보세요.
 
 ## 사용법
 
-### 이 저장소에서 사용
+### 설치 (처음 한 번)
+
+claude.ai 계정에 플러그인을 추가하면 클라우드 세션과, 같은 계정으로 로그인한 Claude Code에 함께 들어옵니다.
+
+1. [claude.ai/customize/plugins](https://claude.ai/customize/plugins)에서 **Add → Add marketplace**를 누르고 `dltpdhks1/ai-skills`를 입력합니다.
+2. 목록에 나타난 `ai-skills` 플러그인을 추가합니다.
+3. 새 세션부터 적용됩니다. 이미 열려 있는 Claude Code 세션에서는 `/reload-plugins`를 실행합니다.
+
+claude.ai에서 추가한 마켓플레이스는 자동 업데이트가 기본으로 켜져 있어, main에 합친 변경이 이후 세션에 들어옵니다.
+
+claude.ai 계정으로 로그인하지 않은 Claude Code(API 키 사용 등)에서는 아래처럼 직접 설치합니다(Claude Code 2.1.275 이상). 이렇게 설치한 플러그인은 클라우드 세션에 들어가지 않습니다. 자동 업데이트가 꺼져 있으므로 `/plugin`의 Marketplaces 탭에서 켜 두세요.
 
 ```
-로그인 기능을 만들고 싶어. brainstorming 스킬부터 시작해줘.
+/plugin install ai-skills --marketplace dltpdhks1/ai-skills
 ```
 
-`/brainstorming`, `/frontend-design`, `/find-skills`처럼 직접 호출할 수도 있습니다.
+### 쓰는 법
 
-### 다른 프로젝트나 모든 프로젝트에서 사용
+스킬 이름 앞에 플러그인 이름 `ai-skills:`가 붙습니다.
 
-필요한 스킬 폴더를 통째로 복사합니다. 폴더 안의 `LICENSE.txt`(impeccable은 `NOTICE.md`도)를 함께 복사하세요. Superpowers 스킬은 서로를 참조하므로 한꺼번에 복사하는 것을 권합니다.
-
-```bash
-# 특정 프로젝트
-cp -r .claude/skills/* /path/to/project/.claude/skills/
-
-# 내 모든 프로젝트
-cp -r .claude/skills/* ~/.claude/skills/
+```
+/ai-skills:brainstorming 로그인 기능을 만들고 싶어
 ```
 
-### Superpowers를 원본 플러그인으로 설치
+설명(description)에 맞는 요청에는 Claude가 알아서 부르기도 합니다. 확실하게 고르려면 위처럼 직접 호출하세요.
 
-세션 시작 훅까지 포함해 원본 그대로 쓰려면 Claude Code에서 다음을 실행합니다. 이 경우 위의 복사본과 중복되므로 둘 중 하나만 쓰세요.
+### 같은 스킬이 두 번 잡히지 않게
+
+이 플러그인에 든 스킬의 원본 플러그인(Superpowers, frontend-design, impeccable)을 함께 켜 두면 같은 스킬이 두 번 잡혀 어느 쪽이 불릴지 알기 어렵습니다. claude.ai/customize/plugins와 `/plugin`에서 원본 플러그인은 꺼 두세요.
+
+claude.ai에 따로 올린 스킬(예: brand-style-slides)도 Claude Code에서 함께 보입니다. claude.ai 채팅에서 쓰지 않는다면 지워도 됩니다.
+
+### 원본 플러그인을 쓰고 싶을 때
+
+Superpowers의 세션 시작 훅이나 impeccable의 디자인 훅까지 원본 그대로 쓰려면 원본 플러그인을 설치합니다. ai-skills와 함께 켜 두면 같은 스킬이 두 번 잡힌다는 점을 감안하세요.
 
 ```
 /plugin marketplace add obra/superpowers-marketplace
 /plugin install superpowers@superpowers-marketplace
 ```
 
-### Impeccable을 원본 플러그인으로 설치
-
-디자인 훅까지 포함해 쓰려면 Claude Code에서 다음을 실행합니다. 이 경우 위의 복사본과 중복되므로 둘 중 하나만 쓰세요.
-
 ```
 /plugin marketplace add pbakaus/impeccable
 /plugin install impeccable@impeccable
 ```
 
-### Claude.ai
+### 파일로 복사해서 쓰기
 
-스킬 폴더를 zip으로 묶어 [Using skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude)의 안내대로 업로드합니다.
+플러그인을 쓸 수 없는 곳에서는 스킬 폴더를 프로젝트의 `.claude/skills/`나 `~/.claude/skills/`에 복사합니다. 이때는 `ai-skills:` 없이 스킬 이름만으로 부릅니다. 폴더 안의 `LICENSE.txt`(impeccable은 `NOTICE.md`도)를 함께 복사하고, 서로 부르는 스킬(Superpowers 전체, mattpocock 스킬 묶음)은 함께 복사하세요. 복사본은 자동으로 업데이트되지 않습니다.
+
+```bash
+cp -r skills/* /path/to/project/.claude/skills/
+```
+
+### claude.ai 채팅
+
+스킬 폴더(`skills/<이름>`)를 zip으로 묶어 [Using skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude)의 안내대로 업로드합니다. 올린 스킬은 자동으로 업데이트되지 않습니다.
 
 ## 라이선스
 

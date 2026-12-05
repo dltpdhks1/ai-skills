@@ -25,9 +25,9 @@ jobs:
       - name: Update skills
         run: |
           set -euo pipefail
-          base=.claude/skills
+          base=skills
           cp /tmp/up-anthropic/skills/frontend-design/SKILL.md /tmp/frontend.md
-          python3 -c 'import pathlib,re; p=pathlib.Path(".claude/skills/frontend-design/SKILL.md"); old=p.read_text(); new=pathlib.Path("/tmp/frontend.md").read_text(); desc=re.search(r"(?m)^description:.*$",old).group(); new,n=re.subn(r"(?m)^description:.*$",lambda m:desc,new,count=1); assert n==1; p.write_text(new)'
+          python3 -c 'import pathlib,re; p=pathlib.Path("skills/frontend-design/SKILL.md"); old=p.read_text(); new=pathlib.Path("/tmp/frontend.md").read_text(); desc=re.search(r"(?m)^description:.*$",old).group(); new,n=re.subn(r"(?m)^description:.*$",lambda m:desc,new,count=1); assert n==1; p.write_text(new)'
           cp /tmp/up-anthropic/skills/frontend-design/LICENSE.txt "$base/frontend-design/LICENSE.txt"
           for source in /tmp/up-superpowers/skills/{brainstorming,diagnosing-superpowers,dispatching-parallel-agents,executing-plans,finishing-a-development-branch,receiving-code-review,requesting-code-review,subagent-driven-development,systematic-debugging,test-driven-development,using-git-worktrees,using-superpowers,verification-before-completion,writing-plans,writing-skills}; do
             [ -f "$source/SKILL.md" ] || continue
@@ -50,7 +50,7 @@ jobs:
           python3 - <<'PY'
           import json, pathlib, shutil
           source = pathlib.Path('/tmp/up-ffmpeg')
-          target = pathlib.Path('.claude/skills/ffmpeg-skill')
+          target = pathlib.Path('skills/ffmpeg-skill')
           package = json.loads((source / 'package.json').read_text())
           paths = ['SKILL.md', 'scripts', 'templates', 'mcp', 'package.json']
           paths += [p for p in package['files'] if p.startswith(('references/', 'docs/')) and not p.endswith('/')]
@@ -79,7 +79,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: auto/sync-other-skills
         run: |
-          git add .claude/skills AGENTS.md
+          git add skills AGENTS.md
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
