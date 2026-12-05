@@ -2,7 +2,7 @@
 
 ## 자동 업데이트
 
-GitHub Actions가 원본을 매일 확인하고 변경사항을 main에 반영합니다. find-skills는 한국 시간 09:23, 나머지 원본 스킬은 10:17에 확인합니다. 실행 내역은 저장소의 Actions에서 확인할 수 있습니다.
+GitHub Actions가 원본을 매일 확인하고 변경사항을 main에 반영합니다. find-skills는 한국 시간 09:23, 나머지 원본 스킬과 `AGENTS.md`는 10:17에 확인합니다. 실행 내역은 저장소의 Actions에서 확인할 수 있습니다.
 
 frontend-design의 호출 설명과 Superpowers의 프로젝트 스킬 참조는 유지합니다. 직접 만든 brand-style-slides는 그대로 관리하며, 디자인 자료는 실행 시 원본에서 가져옵니다. 자동 업데이트 대상 폴더를 직접 수정하면 다음 실행에서 덮어써질 수 있습니다.
 
@@ -21,6 +21,28 @@ Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소를 �
 | `grilling`, `grill-me` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | `ffmpeg-skill` | [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (자동 업데이트) | MIT |
 | `brand-style-slides` | 직접 작성 (디자인 데이터: [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)) | MIT (디자인 데이터) |
+| `AGENTS.md` (Karpathy 가이드라인) | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (자동 업데이트) | MIT |
+
+### AGENTS.md (Karpathy 가이드라인)
+
+코딩 에이전트가 흔히 저지르는 실수를 줄이는 행동 지침입니다. Andrej Karpathy의 관찰을 바탕으로 정리된 네 가지 원칙으로 되어 있습니다.
+
+| 원칙 | 내용 |
+|---|---|
+| Think Before Coding | 가정을 드러내 말하고, 해석이 여러 가지면 고르지 말고 묻기 |
+| Simplicity First | 요청받은 것만 최소한의 코드로. 쓰이지 않을 추상화·설정·예외 처리 금지 |
+| Surgical Changes | 필요한 줄만 고치기. 관련 없는 리팩터링·포맷 변경 금지 |
+| Goal-Driven Execution | 작업을 검증 가능한 목표(테스트 등)로 바꾸고 확인될 때까지 반복 |
+
+`AGENTS.md`는 Codex, Cursor, Copilot, Gemini CLI 등 여러 에이전트가 함께 읽는 공용 형식입니다. Claude Code는 `CLAUDE.md`를 읽으므로, `CLAUDE.md`에는 `@AGENTS.md` 한 줄만 두어 같은 내용을 불러오게 했습니다. 내용은 `AGENTS.md` 한 곳에서만 고치면 됩니다.
+
+다른 프로젝트에서 쓰려면 두 파일을 프로젝트 루트에 복사합니다. 프로젝트에 이미 `AGENTS.md`가 있으면 내용을 그 파일에 합치세요.
+
+```bash
+cp AGENTS.md CLAUDE.md /path/to/project/
+```
+
+본문은 원본 `CLAUDE.md`와 같고, 제목과 맨 아래 출처 주석만 다릅니다. 자동 업데이트 워크플로가 매일 원본 `CLAUDE.md`를 받아 제목만 `AGENTS.md`로 바꿔 반영하므로, `AGENTS.md`를 직접 고치면 다음 실행에서 덮어써집니다. 프로젝트별 지침은 이 파일 대신 복사해 간 프로젝트의 `AGENTS.md`에 더하세요. `CLAUDE.md`는 자동 업데이트 대상이 아닙니다.
 
 ### frontend-design
 
@@ -203,4 +225,5 @@ cp /tmp/impeccable/NOTICE.md .claude/skills/impeccable/NOTICE.md
 - `find-skills`: MIT License, Copyright (c) 2026 Vercel, Inc.
 - `grilling`, `grill-me`: MIT License, Copyright (c) 2026 Matt Pocock
 - `ffmpeg-skill`: MIT License, Copyright (c) 2026 kajisho5
+- `AGENTS.md`: MIT License (multica-ai/andrej-karpathy-skills)
 - `brand-style-slides`: 스킬 본문은 이 저장소 소유자가 작성했습니다. 실행 시 내려받는 VoltAgent/awesome-design-md는 MIT 라이선스입니다.

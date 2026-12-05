@@ -20,6 +20,7 @@ jobs:
           git clone --depth 1 https://github.com/pbakaus/impeccable.git /tmp/up-impeccable
           git clone --depth 1 https://github.com/mattpocock/skills.git /tmp/up-matt
           git clone --depth 1 https://github.com/kajisho5/ffmpeg-skill.git /tmp/up-ffmpeg
+          git clone --depth 1 https://github.com/multica-ai/andrej-karpathy-skills.git /tmp/up-karpathy
       - name: Update skills
         run: |
           set -euo pipefail
@@ -63,9 +64,17 @@ jobs:
                   shutil.copy2(src, dst)
           shutil.copy2(source / 'LICENSE', target / 'LICENSE.txt')
           PY
+          python3 - <<'PY'
+          import pathlib
+          text = pathlib.Path('/tmp/up-karpathy/CLAUDE.md').read_text(encoding='utf-8')
+          title, _, body = text.partition('\n')
+          assert title.strip() == '# CLAUDE.md', title
+          note = '<!-- 출처: https://github.com/multica-ai/andrej-karpathy-skills (MIT). Andrej Karpathy의 LLM 코딩 실수 관찰을 바탕으로 정리된 지침이며, 제목만 AGENTS.md로 바꾸고 본문은 원본 그대로입니다. -->\n'
+          pathlib.Path('AGENTS.md').write_text('# AGENTS.md\n' + body.rstrip('\n') + '\n\n' + note, encoding='utf-8')
+          PY
       - name: Commit updates
         run: |
-          git add .claude/skills
+          git add .claude/skills AGENTS.md
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
