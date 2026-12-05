@@ -36,8 +36,9 @@ jobs:
             find "$base/$name" -type f -name '*.md' -exec sed -i 's/superpowers://g' {} +
             cp /tmp/up-superpowers/LICENSE "$base/$name/LICENSE.txt"
           done
-          for name in grilling grill-me; do
-            source="/tmp/up-matt/skills/productivity/$name"
+          for path in productivity/grilling productivity/grill-me productivity/handoff engineering/grill-with-docs engineering/improve-codebase-architecture engineering/domain-modeling engineering/codebase-design; do
+            source="/tmp/up-matt/skills/$path"
+            name=$(basename "$path")
             test -f "$source/SKILL.md"
             rsync -a --delete --exclude=LICENSE.txt "$source/" "$base/$name/"
             cp /tmp/up-matt/LICENSE "$base/$name/LICENSE.txt"
