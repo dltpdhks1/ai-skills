@@ -718,7 +718,7 @@ def apply_common(args: "argparse.Namespace") -> None:
     for a in getattr(getattr(STATE, "parser", None), "_actions", ()):
         v, text = getattr(args, a.dest, None), a.help or ""
         span = re.search(r"(-?\d+(?:\.\d+)?)\.\.(-?\d+(?:\.\d+)?)|> 0\b", text)
-        if a.type in (int, float) and isinstance(v, (int, float)) and v != a.default and a.dest not in ("timeout", "length_samples") and (
+        if (a.type in (int, float) or getattr(a.type, "json_type", None) == "number") and isinstance(v, (int, float)) and v != a.default and a.dest not in ("timeout", "length_samples") and (
                 (not 0 < v <= 1e6 if span[0] == "> 0" else not float(span[1]) <= v <= float(span[2])) if span
                 else abs(v) > 1e6 or (v < 0 and not re.search(r"-\d|dB|degree|stops", text))):
             die(f"{next((o for o in a.option_strings if o in [x.split('=')[0] for x in sys.argv[1:]]), a.option_strings[0])} {v:g} is outside what this option takes" + (f", {span[0]}" if span else ""), hint=text.replace("%%", "%") or None)
@@ -2472,6 +2472,40 @@ def _remove_quietly(path: Optional[str]) -> None:
             os.remove(path)
         except OSError:
             pass
+
+
+def write_sidecar(path: str, text: str, encoding: str = "utf-8") -> None:
+    """Write `text` to a side file a tool writes itself (an EDL, SRT, chapter list, project, report)
+    as an output is replaced (#696): under the path's output lock, after refuse_changed_output(), so
+    a file another process created or edited there during the run is refused (`kind: input`,
+    `reason: output_exists`) unless --overwrite. An existing target is written in place, keeping
+    its inode, mode, links and any symlink it is; a failed write can leave it cut short. A new one is
+    written to a hidden sibling and installed with os.link(), which refuses a file that appeared
+    meanwhile, so a failed write leaves nothing. The identity this run left -- read after the
+    text is on disk -- is recorded, so the same run may write the file again (#743 review)."""
+    with _OutputLock(path):
+        refuse_changed_output(path)
+        if os.path.exists(path):
+            with open(path, "w", encoding=encoding) as fh:
+                fh.write(text)
+        else:
+            tmp = sibling_temp(path, "side")
+            try:
+                with open(tmp, "x", encoding=encoding) as fh:
+                    fh.write(text)
+                try:
+                    os.link(tmp, path)
+                except FileExistsError:
+                    refuse_changed_output(path)  # recorded absent: refused as output_exists
+                    os.replace(tmp, path)  # only under --overwrite, or a path with no recorded check
+                except OSError:  # a file system without hard links
+                    if os.path.lexists(path):
+                        refuse_changed_output(path)
+                    os.replace(tmp, path)
+            finally:
+                _remove_quietly(tmp)
+    _remember_identity(path)
+    report_committed(path)
 
 
 def replace_checked(tmp: str, final: str) -> None:
