@@ -18,7 +18,7 @@ Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소를 �
 | Superpowers 스킬 15개 (아래 표) | [obra/superpowers](https://github.com/obra/superpowers) (자동 업데이트) | MIT |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (자동 업데이트) | Apache License 2.0 |
 | `find-skills` | [vercel-labs/skills](https://github.com/vercel-labs/skills) ([skills.sh](https://www.skills.sh/vercel-labs/skills/find-skills)) | MIT |
-| `grilling`, `grill-me` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
+| `grilling`, `grill-me`, `grill-with-docs`, `improve-codebase-architecture`, `handoff`, `domain-modeling`, `codebase-design` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | `ffmpeg-skill` | [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (자동 업데이트) | MIT |
 | `brand-style-slides` | 직접 작성 (디자인 데이터: [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)) | MIT (디자인 데이터) |
 | `AGENTS.md` (Karpathy 가이드라인) | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (자동 업데이트) | MIT |
@@ -73,6 +73,28 @@ PDF 다루는 스킬 있는지 찾아줘.
 
 ```
 /grill-me 이번 결제 모듈 리팩터링 계획
+```
+
+### grill-with-docs / improve-codebase-architecture / handoff
+
+mattpocock/skills에서 Superpowers와 겹치지 않는 것만 골라 넣었습니다. Superpowers에 이미 있는 구상·계획·TDD·디버깅·코드 리뷰 역할의 스킬(`tdd`, `diagnosing-bugs`, `code-review`, `to-spec` 등)은 넣지 않았습니다. 같은 일을 하는 스킬이 두 개 있으면 어느 쪽이 불릴지 예측하기 어렵기 때문입니다.
+
+| 스킬 | 하는 일 | 호출 |
+|---|---|---|
+| `grill-with-docs` | `grilling`처럼 계획을 캐물으면서, 확정된 용어는 `GLOSSARY.md`에, 되돌리기 어려운 결정은 `docs/adr/`에 바로 기록 | `/grill-with-docs`로만 |
+| `improve-codebase-architecture` | 최근 자주 바뀐 곳을 중심으로 구조를 살펴, 얕은 모듈을 깊게 만들 후보를 HTML 보고서로 보여 줌. 고른 후보는 질문을 주고받으며 다듬음 | `/improve-codebase-architecture`로만 |
+| `handoff` | 지금 대화를 새 세션이 이어받을 수 있는 인계 문서로 정리 | `/handoff`로만 |
+| `domain-modeling` | 용어집과 ADR을 쓰는 규칙. 위 두 스킬이 불러 씀 | 자동 |
+| `codebase-design` | 깊은 모듈 설계 용어(module, interface, seam, adapter 등)와 원칙. `improve-codebase-architecture`가 불러 씀 | 자동 |
+
+"`/…`로만"이라고 적은 세 스킬은 원본에 `disable-model-invocation: true`가 있어 Claude가 알아서 부르지 않습니다. 보고서와 인계 문서는 저장소가 아니라 OS 임시 폴더(`$TMPDIR`, 없으면 `/tmp`)에 저장됩니다.
+
+`grill-with-docs`와 `improve-codebase-architecture`는 둘 다 `grilling`과 `domain-modeling`을 부르고, `improve-codebase-architecture`는 `codebase-design`도 부릅니다. 다른 프로젝트로 복사할 때 이 스킬들을 함께 복사하세요. 본문은 원본 그대로입니다.
+
+```
+/grill-with-docs 주문 취소 기능 설계
+/improve-codebase-architecture 결제 모듈
+/handoff 다음 세션은 테스트 작성부터
 ```
 
 ### ffmpeg-skill
@@ -223,7 +245,7 @@ cp /tmp/impeccable/NOTICE.md .claude/skills/impeccable/NOTICE.md
 - Superpowers 스킬: MIT License, Copyright (c) 2025 Jesse Vincent
 - `impeccable`: Apache License 2.0, Copyright Paul Bakaus. 일부 참고 문서(`ios.md`, `android.md`)의 출처는 폴더 안 `NOTICE.md`에 있습니다.
 - `find-skills`: MIT License, Copyright (c) 2026 Vercel, Inc.
-- `grilling`, `grill-me`: MIT License, Copyright (c) 2026 Matt Pocock
+- `grilling`, `grill-me`, `grill-with-docs`, `improve-codebase-architecture`, `handoff`, `domain-modeling`, `codebase-design`: MIT License, Copyright (c) 2026 Matt Pocock
 - `ffmpeg-skill`: MIT License, Copyright (c) 2026 kajisho5
 - `AGENTS.md`: MIT License (multica-ai/andrej-karpathy-skills)
 - `brand-style-slides`: 스킬 본문은 이 저장소 소유자가 작성했습니다. 실행 시 내려받는 VoltAgent/awesome-design-md는 MIT 라이선스입니다.
