@@ -1,14 +1,20 @@
 # ai-skills
 
+Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소를 클론해 Claude Code를 실행하면 `.claude/skills/` 아래의 스킬이 자동으로 로드됩니다.
+
 ## 자동 업데이트
 
-GitHub Actions가 원본을 매일 확인하고 변경사항을 main에 반영합니다. find-skills는 한국 시간 09:23, 나머지 원본 스킬과 `AGENTS.md`는 10:17에 확인합니다. 실행 내역은 저장소의 Actions에서 확인할 수 있습니다.
+직접 만든 brand-style-slides를 뺀 모든 스킬과 `AGENTS.md`는 GitHub Actions가 매주 월요일 원본을 확인합니다. 바뀐 내용이 있으면 main에 바로 넣지 않고 PR을 엽니다. find-skills는 `auto/sync-find-skills`, 나머지는 `auto/sync-other-skills` 브랜치에서 PR이 열리고, 합치기 전까지는 새 PR 대신 같은 PR이 최신 원본으로 갱신됩니다. 스킬은 Claude가 따르는 지시문이고 실행되는 스크립트도 들어 있으므로, PR 본문의 확인 항목을 보고 합치세요.
 
-frontend-design의 호출 설명과 Superpowers의 프로젝트 스킬 참조는 유지합니다. 직접 만든 brand-style-slides는 그대로 관리하며, 디자인 자료는 실행 시 원본에서 가져옵니다. 자동 업데이트 대상 폴더를 직접 수정하면 다음 실행에서 덮어써질 수 있습니다.
+예약 시각은 한국 시간 월요일 09:23(find-skills)과 10:17(나머지)이지만, GitHub의 예약 실행은 몇 시간 늦거나 건너뛸 때가 있습니다. 바로 확인하려면 Actions 탭에서 워크플로를 고르고 Run workflow를 누르세요. 실행 내역도 Actions 탭에서 볼 수 있습니다.
+
+Actions가 PR을 열려면 저장소 Settings → Actions → General → Workflow permissions에서 "Allow GitHub Actions to create and approve pull requests"를 켜 두어야 합니다. 꺼져 있으면 실행이 실패합니다.
+
+원본 한 곳의 폴더 경로만 바뀌어도 그 워크플로 전체가 실패해 그 주의 업데이트가 반영되지 않습니다. 실패 알림을 받으면 Actions 기록에서 실패한 경로를 확인하고, 원본 저장소에서 새 위치를 찾아 `.github/workflows/`의 경로를 고치세요.
+
+frontend-design의 호출 설명과 Superpowers의 프로젝트 스킬 참조는 유지합니다. brand-style-slides의 디자인 자료는 실행 시 원본에서 가져옵니다. 자동 업데이트 대상 폴더를 직접 수정하면 다음 업데이트 PR에서 원본대로 되돌려지므로, 바꿀 내용은 워크플로에 넣으세요.
 
 PC에 복사하거나 클론해 둔 파일에는 별도로 git pull 또는 복사가 필요합니다. 아래 기능 설명은 작성 시점의 안내이므로 상세 사용법은 각 스킬의 SKILL.md를 확인하세요.
-
-Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소를 클론해 Claude Code를 실행하면 `.claude/skills/` 아래의 스킬이 자동으로 로드됩니다.
 
 ## 포함된 스킬
 
@@ -42,7 +48,7 @@ Claude Code용 스킬을 모아 관리하는 저장소입니다. 저장소를 �
 cp AGENTS.md CLAUDE.md /path/to/project/
 ```
 
-본문은 원본 `CLAUDE.md`와 같고, 제목과 맨 아래 출처 주석만 다릅니다. 자동 업데이트 워크플로가 매일 원본 `CLAUDE.md`를 받아 제목만 `AGENTS.md`로 바꿔 반영하므로, `AGENTS.md`를 직접 고치면 다음 실행에서 덮어써집니다. 프로젝트별 지침은 이 파일 대신 복사해 간 프로젝트의 `AGENTS.md`에 더하세요. `CLAUDE.md`는 자동 업데이트 대상이 아닙니다.
+본문은 원본 `CLAUDE.md`와 같고, 제목과 맨 아래 출처 주석만 다릅니다. 자동 업데이트 워크플로가 매주 원본 `CLAUDE.md`를 받아 제목만 `AGENTS.md`로 바꿔 PR로 올리므로, `AGENTS.md`를 직접 고치면 다음 업데이트 PR에서 되돌려집니다. 프로젝트별 지침은 이 파일 대신 복사해 간 프로젝트의 `AGENTS.md`에 더하세요. `CLAUDE.md`는 자동 업데이트 대상이 아닙니다.
 
 ### frontend-design
 
@@ -87,7 +93,9 @@ mattpocock/skills에서 Superpowers와 겹치지 않는 것만 골라 넣었습�
 | `domain-modeling` | 용어집과 ADR을 쓰는 규칙. 위 두 스킬이 불러 씀 | 자동 |
 | `codebase-design` | 깊은 모듈 설계 용어(module, interface, seam, adapter 등)와 원칙. `improve-codebase-architecture`가 불러 씀 | 자동 |
 
-"`/…`로만"이라고 적은 세 스킬은 원본에 `disable-model-invocation: true`가 있어 Claude가 알아서 부르지 않습니다. 보고서와 인계 문서는 저장소가 아니라 OS 임시 폴더(`$TMPDIR`, 없으면 `/tmp`)에 저장됩니다.
+"`/…`로만"이라고 적은 세 스킬은 원본에 `disable-model-invocation: true`가 있어 Claude가 알아서 부르지 않습니다. 보고서와 인계 문서는 저장소가 아니라 OS 임시 폴더(`$TMPDIR`, 없으면 `/tmp`)에 저장됩니다. 웹이나 앱에서 쓰는 클라우드 세션에서는 이 폴더를 앱에서 열 수 없고 세션이 끝나면 지워지므로, `/handoff 인계 문서 내용을 대화창에 그대로 보여줘`처럼 결과를 대화창에 보여 달라고 덧붙이세요.
+
+`domain-modeling`과 `codebase-design`은 위 스킬이 부르지 않아도, 용어 정리·ADR·모듈 인터페이스 설계 이야기가 나오면 Claude가 따로 부를 수 있습니다. 이때 `domain-modeling`은 프로젝트에 `GLOSSARY.md`나 `docs/adr/`를 만들 수 있습니다.
 
 `grill-with-docs`와 `improve-codebase-architecture`는 둘 다 `grilling`과 `domain-modeling`을 부르고, `improve-codebase-architecture`는 `codebase-design`도 부릅니다. 다른 프로젝트로 복사할 때 이 스킬들을 함께 복사하세요. 본문은 원본 그대로입니다.
 
@@ -209,20 +217,6 @@ cp -r .claude/skills/* ~/.claude/skills/
 /plugin marketplace add obra/superpowers-marketplace
 /plugin install superpowers@superpowers-marketplace
 ```
-
-### Impeccable 업데이트
-
-원본은 자주 업데이트됩니다. 새 버전으로 바꿀 때는 폴더를 통째로 교체하고 라이선스 파일을 다시 넣습니다. 파일을 덮어쓰기만 하면 지워진 파일이 남으므로 먼저 폴더를 지우세요.
-
-```bash
-git clone --depth 1 https://github.com/pbakaus/impeccable.git /tmp/impeccable
-rm -rf .claude/skills/impeccable
-cp -r /tmp/impeccable/.claude/skills/impeccable .claude/skills/
-cp /tmp/impeccable/LICENSE .claude/skills/impeccable/LICENSE.txt
-cp /tmp/impeccable/NOTICE.md .claude/skills/impeccable/NOTICE.md
-```
-
-새 버전 번호는 `.claude/skills/impeccable/SKILL.md` 맨 위의 `version:`에 있습니다. 이 번호로 README의 스킬 표를 고치세요. 엔진 버전이 바뀌면 실행기가 다음 실행 때 새 바이너리를 내려받습니다.
 
 ### Impeccable을 원본 플러그인으로 설치
 
