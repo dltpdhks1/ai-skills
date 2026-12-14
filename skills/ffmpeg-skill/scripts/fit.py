@@ -69,7 +69,7 @@ from _common.runner import require_tool, run_analysis, with_mapped_chapters, rea
 from _common.decision import seek_margin, enlarge_args, warn_mostly_cropped, atempo_chain_with_lead, line_matrix_filter, delivered_rate, frame_durations, frame_rate, grid_at_or_after, length_output_t, ntsc_rate, stream_starts
 from _common.placement import bbox
 from _common.timeline import exact_rate, output_timecode_args
-from _common import escape_filter_path, video_args, STATE, add_common, apply_common, emit, aac_args, aspect_ratio, cfr_args, cfr_filter, default_output, die, ffmpeg_base, info, probe, run, run_keeping_subtitles, validate_color, pad_filters, add_pad_fill_args, X264_PRESETS, time_arg, fmt_secs, frame_size, display_size, square_pixels, square_pixels_note, note, with_cfr, fps_value, rate_text
+from _common import escape_filter_path, video_args, STATE, add_common, apply_common, refuse_unread, emit, aac_args, aspect_ratio, cfr_args, cfr_filter, default_output, die, ffmpeg_base, info, probe, run, run_keeping_subtitles, validate_color, pad_filters, add_pad_fill_args, X264_PRESETS, time_arg, fmt_secs, frame_size, display_size, square_pixels, square_pixels_note, note, with_cfr, fps_value, rate_text
 from _common.emit import input_length, own_length, refuse, refuse_still, warn
 from _common.probe import fingerprint, presentation_times, probed_maps, seek_args
 BLUR_DARKEN = 0.15  # how much --fit blur dims the blurred background copy (eq brightness)
@@ -419,8 +419,6 @@ def crop_rect(args, w: int, h: int, x: "Optional[int]", y: "Optional[int]", suff
     with its own option names, #683). x/y None: the box is centred. Width and height must be even
     (4:2:0 chroma) and the box inside the frame: refused, never rounded. An odd x/y is taken as
     given (exact=1), not moved to the chroma grid."""
-    if args.fps is not None and args.fps <= 0:
-        die(f"--fps must be positive, got {args.fps:g}")
     if (x or 0) < 0 or (y or 0) < 0:
         die(f"--x/--y must be >= 0, got x={x} y={y}")
     if w <= 0 or h <= 0:
@@ -553,7 +551,7 @@ def main() -> int:
     d.add_argument("--method", choices=["speed", "trim"],
                    help="how to reach the duration (small retimes default to speed; larger changes need an explicit choice)")
     d.add_argument("--from-center", action="store_true", help="with --method trim, keep the middle instead of the start")
-    d.add_argument("--max-speed", type=float, default=4.0, help="refuse speed factors above this (default 4x)")
+    d.add_argument("--max-speed", type=float, default=4.0, help="refuse speed factors above this, > 0 (default 4x)")
     d.add_argument("--smooth", choices=["none", "blend", "interpolate"], default="none",
                    help="slow-motion quality: blend (frame blending) or interpolate (motion-compensated, slow but fluid). default none = duplicate frames")
     a = ap.add_argument_group("aspect")
@@ -605,14 +603,17 @@ def main() -> int:
             die(f"give the box as --rect W:H:X:Y or W:H (centred), whole pixels, got {args.rect!r}")
         w, h, *xy = (int(n) for n in args.rect.split(":"))
         return crop_rect(args, w, h, *(xy or (None, None)), "fit")
+    sized, speed, trim = bool(args.aspect or args.width or args.height), args.duration and args.method != "trim", args.method == "trim"
+    pad, crop = sized and args.fit != "crop", (sized and args.fit == "crop") or args.zoom or args.crop_path
+    refuse_unread(ap, args, [("method", args.duration, "with --duration"), ("from_center", args.duration and trim, "with --duration --method trim"),
+                             ("fit", sized, "with --aspect or --width/--height"), ("pad_color", pad, "with --fit pad or blur and a new size"),
+                             ("pad_fill", pad and args.fit == "pad", "with --fit pad and a new size"), ("crop_path_interp", args.crop_path, "with --crop-path"),
+                             ("pad_blur", pad and "blur" in (args.fit, args.pad_fill), "with --fit blur, or --pad-fill blur, and a new size")]
+                  + [(d, speed, "with --duration (--method speed)") for d in ("max_speed", "smooth")] + [(f"crop_{k}", crop, "with --fit crop and a new size, or --zoom") for k in "xy"]
+                  + [(f"zoom_{k}", args.zoom, "with --zoom in|out") for k in ("amount", "start", "duration")])
     method_given = args.method is not None
     args.method = args.method or "speed"
 
-    if args.fps is not None and args.fps <= 0:
-        die(f"--fps must be positive, got {args.fps:g}")
-    zoom_given = [f for f in ("amount", "start", "duration") if getattr(args, f"zoom_{f}") is not None]
-    if zoom_given and not args.zoom:
-        die(f"--zoom-{zoom_given[0]} needs --zoom in|out")
     if not args.duration and not args.aspect and not args.width and not args.height and not args.fps and not args.rotate and not args.flip and not (args.fade_in or args.fade_out) and not args.zoom:
         die("nothing to do: give --duration, --aspect, --width/--height, --rotate/--flip, --zoom and/or --fps")
     if args.zoom_amount is not None and args.zoom_amount <= 1.0:  # a negative --zoom-start is refused in apply_common
@@ -624,8 +625,6 @@ def main() -> int:
     if not 0.0 <= args.crop_y <= 1.0:
         die(f"--crop-y must be 0..1, got {args.crop_y}")
     validate_color(args.pad_color, "--pad-color")
-    if args.crop_path_interp and not args.crop_path:
-        die("--crop-path-interp needs --crop-path")
     if args.crop_path:
         if args.fit != "crop" or not args.aspect:
             die("--crop-path moves the window of --fit crop for an --aspect: give --fit crop and --aspect (the window's shape)")
