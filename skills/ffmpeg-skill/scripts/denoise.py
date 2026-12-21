@@ -48,17 +48,12 @@ def main() -> int:
     add_common(ap)
     args = ap.parse_args()
     apply_common(args)
-    if args.fps is not None and args.fps <= 0:
-        die(f"--fps must be positive, got {args.fps:g}")
 
     ls, cs, lt, ct = STRENGTH_PRESETS[args.strength]
     ls = args.luma_spatial if args.luma_spatial is not None else ls
     cs = args.chroma_spatial if args.chroma_spatial is not None else cs
     lt = args.luma_temporal if args.luma_temporal is not None else lt
     ct = args.chroma_temporal if args.chroma_temporal is not None else ct
-    for name, val in (("--luma-spatial", ls), ("--chroma-spatial", cs), ("--luma-temporal", lt), ("--chroma-temporal", ct)):
-        if val < 0:
-            die(f"{name} must be >= 0, got {val:g}")
 
     meta = probe(args.input)
     if not meta.get("video"):
