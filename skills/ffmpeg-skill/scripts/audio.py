@@ -36,10 +36,10 @@ from typing import Any, Dict, List, Tuple
 
 from _common.probe import SILENT_PEAK_DBFS, sound_clock
 from _common.runner import JsonTooDeep, absent_word, path_denied, read_json, refuse_output_is_input
-from _common import STATE, add_common, dry_run_input_pending, require_tool, apply_common, audio_codec_for, db_to_linear, default_output, die, emit, ffmpeg_base, info, is_audio_output, measured_level_dbfs, probe, run, run_keeping_subtitles, fmt_secs
+from _common import STATE, add_common, refuse_unread, dry_run_input_pending, require_tool, apply_common, audio_codec_for, db_to_linear, default_output, die, emit, ffmpeg_base, info, is_audio_output, measured_level_dbfs, probe, run, run_keeping_subtitles, fmt_secs
 from _common.emit import file_origin, own_length, refuse, stream_end, warn
 from _common import eq as parametric_eq
-from _common.decision import KEEP_TOP_BAND, LOSSLESS_AUDIO_EXT, PAD_SOUND_FROM_ZERO, atempo_chain_with_lead, conform_filter, conform_to_length, late_sound_lead, stream_starts
+from _common.decision import KEEP_TOP_BAND, LOSSLESS_AUDIO_EXT, number, PAD_SOUND_FROM_ZERO, atempo_chain_with_lead, conform_filter, conform_to_length, late_sound_lead, stream_starts
 
 # --downmix: ITU-R BS.775 fold-down, renormalised by pan's '<' (see main()).
 DOWNMIX_PAN = "pan=stereo|FL<FL+0.707*FC+0.707*BL+0.707*SL|FR<FR+0.707*FC+0.707*BR+0.707*SR"
@@ -109,7 +109,7 @@ def duck_graph(threshold_db: float, amount_db: float, attack: float, release: fl
             f"[sc]{DUCK_KEY_DC}[key]",
             f"[mwet][key]sidechaingate=threshold={db_to_linear(threshold_db):.6g}:ratio={DUCK_GATE_RATIO:g}:range=0:knee=1"
             f":attack={attack:g}:release={release:g}[mspeech]",
-            f"[mspeech]volume={-cut:.6g}[mcut]",
+            f"[mspeech]volume={number(-cut, '.6g')}[mcut]",
             "[mdry][mcut]amix=inputs=2:duration=first:normalize=0[ducked]"]
 
 
@@ -675,9 +675,9 @@ def main() -> int:
     music.add_argument("--duck", action="store_true", help="auto-duck the music by --duck-amount dB while the main track has speech (a sidechain gate keyed by it)")
     music.add_argument("--duck-amount", type=float, default=12.0, help="how many dB the music is lowered under speech, 0..60 (default 12)")
     music.add_argument("--duck-threshold", type=float, default=DUCK_THRESHOLD_DB,
-                       help="sidechain threshold in dBFS: the main track is heard as speech above this (default -26.02, the 0.05 linear used since 1.4)")
-    music.add_argument("--duck-attack", type=float, default=20.0, help="ms the bed takes to duck once speech starts (default 20)")
-    music.add_argument("--duck-release", type=float, default=400.0, help="ms the bed takes to come back up after speech (default 400)")
+                       help="sidechain threshold in dBFS, -60..0: the main track is heard as speech above this (default -26.02, 0.05 linear)")
+    music.add_argument("--duck-attack", type=float, default=20.0, help="ms the bed takes to duck once speech starts, 0.01..2000 (default 20)")
+    music.add_argument("--duck-release", type=float, default=400.0, help="ms the bed takes to come back up after speech, 0.01..9000 (default 400)")
     music.add_argument("--effects", help="a third track (sound effects/atmos) mixed in at --effects-volume; never ducked")
     music.add_argument("--effects-start", type=float, default=0.0, metavar="SECONDS",
                        help="start the effects at SECONDS on the output timeline, 0..100000 seconds; must be within the main sound (default 0)")
@@ -765,53 +765,25 @@ def main() -> int:
     add_common(ap)
     args = ap.parse_args()
     apply_common(args)
-    for flag_group, switch in (("acompressor", "compress"), ("alimiter", "limit"), ("agate", "gate")):
-        if not getattr(args, switch) and (any(getattr(args, f) is not None for f in DYNAMICS[flag_group])
-                                          or (switch == "limit" and args.limit_mode)):
-            die(f"--{switch} is off but one of its parameters was given; add --{switch}")
+    mixes = bool(args.replace or args.music or args.effects or args.track)  # --track refuses them by name
+    # A141 and 3.8.5: a parameter of a switch that is off did nothing (--music-fade-out 2 without --music)
+    refuse_unread(ap, args, [(d, mixes, "where a file is mixed in (--replace, --music, --effects)") for d in ("on_silent", "silence_threshold")]
+                  + [(d, getattr(args, switch), f"with --{switch}") for group, switch in (("acompressor", "compress"), ("alimiter", "limit"),
+                             ("agate", "gate")) for d in [*DYNAMICS[group], *(["limit_mode"] if switch == "limit" else [])]]
+                  + [(f"duck_{d}", args.duck, "with --duck") for d in ("threshold", "attack", "release", "amount")]
+                  + [(d, args.music, "with --music FILE") for d in ("music_start", "music_volume", "music_fade_out", "music_loop")]
+                  + [(d, args.effects, "with --effects FILE") for d in ("effects_start", "effects_volume")]
+                  + [("denoise_strength", args.denoise, "with --denoise")]
+                  + [(d, args.gain_envelope or args.gain_point, "with --gain-envelope FILE or --gain-point T=DB") for d in ("gain_interpolation", "gain_envelope_target")])
 
     if (args.eq and args.eq_file) or (args.eq_max_gain is not None and not (args.eq or args.eq_file)):
         refuse("input", "eq_flags", "--eq and --eq-file are two ways to give one EQ, use one" if args.eq and args.eq_file
                else "--eq-max-gain limits the bands of --eq or --eq-file, and neither was given", hint="--eq BAND (repeatable) or --eq-file FILE; --eq-max-gain DB with either")
 
-    # Same rule as the typed dynamics above, for the ducking knobs: a parameter for a switch that
-    # is off does nothing, and a caller who says --duck-release 250 and gets the default 400 ms has
-    # no way to notice. --duck itself needs a bed to duck.
-    duck_params = [f"--duck-{name}" for name in ("threshold", "attack", "release")
-                   if getattr(args, f"duck_{name}") != ap.get_default(f"duck_{name}")] + \
-                  (["--duck-amount"] if args.duck_amount != ap.get_default("duck_amount") else [])
-    if not args.duck and duck_params:
-        die(f"--duck is off but {duck_params[0]} was given; add --duck")
     if args.duck and not args.music:
         die("--duck ducks the music bed under the main track, but no --music was given; add --music FILE")
-    # A141: the same rule for the other parameters of a switch that is off. Each was accepted and
-    # did nothing: --music-fade-out 2 without --music faded nothing, --denoise-strength 40 without
-    # --denoise (also under --voice, whose own denoise stayed at 25) removed nothing more
-    bed_params = [flag for flag, name in (("--music-start", "music_start"), ("--music-volume", "music_volume"), ("--music-fade-out", "music_fade_out"))
-                  if getattr(args, name) != ap.get_default(name)] + (["--music-loop"] if args.music_loop else [])
-    if not args.music and bed_params:
-        die(f"--music is off but {bed_params[0]} was given; add --music FILE")
-    effects_params = [flag for flag, name in (("--effects-start", "effects_start"), ("--effects-volume", "effects_volume"))
-                      if getattr(args, name) != ap.get_default(name)]
-    if not args.effects and effects_params:
-        die(f"--effects is off but {effects_params[0]} was given; add --effects FILE")
-    if not args.denoise and args.denoise_strength != ap.get_default("denoise_strength"):
-        die("--denoise is off but --denoise-strength was given; add --denoise"
-            + (f" (--voice {args.voice} then denoises at that strength)" if args.voice else ""))
     # afftdn's nf accepts -80..-20 only; 10..19.99 used to pass here and then fail inside ffmpeg.
-    for flag, value in (("--fade-in", args.fade_in), ("--fade-out", args.fade_out), ("--music-fade-out", args.music_fade_out)):
-        if value < 0:  # a negative length reached afade, which refused it (kind ffmpeg)
-            die(f"{flag} must be 0 or more seconds, got {value:g}")
 
-    for flag, value, lo, hi in (("--duck-amount", args.duck_amount, 0.0, 60.0),
-                                ("--duck-threshold", args.duck_threshold, -60.0, 0.0),
-                                ("--duck-attack", args.duck_attack, 0.01, 2000.0),
-                                ("--duck-release", args.duck_release, 0.01, 9000.0)):
-        if not (lo <= value <= hi):
-            die(f"{flag} {value:g} is outside {lo:g}..{hi:g}")
-
-    if not (args.gain_envelope or args.gain_point) and (args.gain_interpolation or args.gain_envelope_target):
-        die("--gain-envelope is off but --gain-interpolation / --gain-envelope-target was given; add --gain-envelope FILE or --gain-point T=DB")
     target = args.gain_envelope_target or "main"
     if (args.gain_envelope or args.gain_point) and (args.tempo is not None or (target != "main" and not getattr(args, target))):
         refuse("input", "gain_envelope_conflict", "--tempo moves the clock the envelope's t is on" if args.tempo is not None
@@ -885,8 +857,6 @@ def main() -> int:
     in_channels = main_track_channels(args, meta)
     keep_video = has_video and not audio_out
     if args.tempo is not None:
-        if not (TEMPO_RANGE[0] <= args.tempo <= TEMPO_RANGE[1]):
-            die(f"--tempo must be {TEMPO_RANGE[0]:g}..{TEMPO_RANGE[1]:g}, got {args.tempo:g}")
         if keep_video and not args.replace:
             die("--tempo changes the length of the input's own sound, and its picture is stream-copied, so the two "
                 "would drift apart; write an audio output (-o NAME.wav), or retime both with fit.py --method speed",
@@ -900,8 +870,6 @@ def main() -> int:
     if args.sample_rate is not None and not (SAMPLE_RATE_RANGE[0] <= args.sample_rate <= SAMPLE_RATE_RANGE[1]):
         die(f"--sample-rate must be {SAMPLE_RATE_RANGE[0]}..{SAMPLE_RATE_RANGE[1]} Hz, got {args.sample_rate}")
     if args.channel is not None:
-        if args.channel < 0:
-            die(f"--channel is a 0-based channel index, got {args.channel}")
         if args.downmix:
             die("--channel and --downmix contradict each other: --channel keeps one channel, --downmix folds them all to stereo")
         if in_channels and args.channel >= in_channels:
@@ -1212,8 +1180,10 @@ def main() -> int:
             if step["ok"] or step["measured"] is None:
                 break
             # #842: what the resampler back from 4x added comes off the limit inside the oversampled stage
-            inner = float(re.search(r"alimiter=limit=([\d.]+)", limiter)[1]) / db_to_linear(step["measured"] - ceiling + 0.05)
-            lowered = re.sub(r"alimiter=limit=[\d.]+", f"alimiter=limit={max(inner, 0.0625):.6f}", limiter, 1)
+            # without --limit-ceiling the filter states no limit= and runs at alimiter's own 1 (0 dB)
+            now = re.search(r"alimiter=(?:limit=([\d.]+))?", limiter)
+            inner = float(now[1] or 1.0) / db_to_linear(step["measured"] - ceiling + 0.05)
+            lowered = limiter.replace(now[0], f"alimiter=limit={max(inner, 0.0625):.6f}" + ("" if now[1] else ":"), 1)
             cmd[at], limiter = cmd[at].replace(limiter, lowered), lowered
             info(f"true peak {step['measured']:g} dBTP over the {ceiling:g} ceiling: pass {passes} with the 4x limit at {20 * math.log10(max(inner, 0.0625)):.2f} dB")
             dropped_streams = write()
