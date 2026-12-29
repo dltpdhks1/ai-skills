@@ -20,7 +20,7 @@ jobs:
           git clone --depth 1 https://github.com/obra/superpowers.git /tmp/up-superpowers
           git clone --depth 1 https://github.com/pbakaus/impeccable.git /tmp/up-impeccable
           git clone --depth 1 https://github.com/mattpocock/skills.git /tmp/up-matt
-          git clone --depth 1 https://github.com/kajisho5/ffmpeg-skill.git /tmp/up-ffmpeg
+          git clone --depth 1 --branch plugin https://github.com/kajisho5/ffmpeg-skill.git /tmp/up-ffmpeg
           git clone --depth 1 https://github.com/multica-ai/andrej-karpathy-skills.git /tmp/up-karpathy
       - name: Update skills
         run: |
@@ -47,24 +47,21 @@ jobs:
           rsync -a --delete --exclude=LICENSE.txt --exclude=NOTICE.md /tmp/up-impeccable/.claude/skills/impeccable/ "$base/impeccable/"
           cp /tmp/up-impeccable/LICENSE "$base/impeccable/LICENSE.txt"
           cp /tmp/up-impeccable/NOTICE.md "$base/impeccable/NOTICE.md"
+          # FFmpeg 5.x ships a published skill with a version-pinned CLI, not the old Python scripts.
           python3 - <<'PY'
-          import json, pathlib, shutil
-          source = pathlib.Path('/tmp/up-ffmpeg')
+          import pathlib, shutil, tempfile
+          source = pathlib.Path('/tmp/up-ffmpeg/ffmpeg-skill')
+          skill = source / 'skills/ffmpeg-skill'
           target = pathlib.Path('skills/ffmpeg-skill')
-          package = json.loads((source / 'package.json').read_text())
-          paths = ['SKILL.md', 'scripts', 'templates', 'mcp', 'package.json']
-          paths += [p for p in package['files'] if p.startswith(('references/', 'docs/')) and not p.endswith('/')]
-          assert 'docs/contract.md' in paths
-          shutil.rmtree(target)
-          target.mkdir(parents=True)
-          for path in paths:
-              src, dst = source / path, target / path
-              if src.is_dir():
-                  shutil.copytree(src, dst, dirs_exist_ok=True)
-              else:
-                  dst.parent.mkdir(parents=True, exist_ok=True)
-                  shutil.copy2(src, dst)
-          shutil.copy2(source / 'LICENSE', target / 'LICENSE.txt')
+          if not (skill / 'SKILL.md').is_file() or not (source / 'LICENSE').is_file():
+              raise FileNotFoundError(f'Unexpected FFmpeg plugin layout: {source}')
+          with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+              staged = pathlib.Path(temp) / 'ffmpeg-skill'
+              shutil.copytree(skill, staged)
+              shutil.copy2(source / 'LICENSE', staged / 'LICENSE.txt')
+              if target.exists():
+                  shutil.rmtree(target)
+              staged.rename(target)
           PY
           python3 - <<'PY'
           import pathlib
